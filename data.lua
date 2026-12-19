@@ -1,0 +1,66 @@
+-- Key bindings ---------------------------------------------------------------
+-- Vanilla already uses ALT + B/D/U/F/L/E/C/R/G/A/Y/T (see base/prototypes/custom-inputs.lua),
+-- so the defaults below avoid those letters. All keys can be rebound in the controls menu.
+
+local inputs = {
+  { name = "ebb-toggle", key_sequence = "ALT + N", order = "a" },
+  { name = "ebb-back", key_sequence = "ALT + BACKSPACE", order = "b" },
+  { name = "ebb-favorites", key_sequence = "ALT + V", order = "c" },
+}
+
+local digit_keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
+for i, key in ipairs(digit_keys) do
+  inputs[#inputs + 1] = {
+    name = "ebb-category-" .. i,
+    key_sequence = "ALT + " .. key,
+    order = string.format("d-%02d", i),
+  }
+end
+for i, key in ipairs(digit_keys) do
+  inputs[#inputs + 1] = {
+    name = "ebb-item-" .. i,
+    key_sequence = "SHIFT + ALT + " .. key,
+    order = string.format("e-%02d", i),
+  }
+end
+
+for _, input in pairs(inputs) do
+  input.type = "custom-input"
+  input.consuming = "none"
+  data:extend({ input })
+end
+
+-- Styles ---------------------------------------------------------------------
+
+local styles = data.raw["gui-style"].default
+
+styles.ebb_root_frame = {
+  type = "frame_style",
+  parent = "slot_window_frame",
+  vertical_flow_style = { type = "vertical_flow_style", vertical_spacing = 4 },
+}
+
+styles.ebb_info_label = {
+  type = "label_style",
+  parent = "label",
+  height = 20,
+  single_line = true,
+  horizontally_stretchable = "on",
+  left_padding = 2,
+}
+
+styles.ebb_key_label = {
+  type = "label_style",
+  parent = "count_label",
+  font = "default-tiny-bold",
+  left_padding = 3,
+  top_padding = 0,
+}
+
+styles.ebb_drag_handle = {
+  type = "empty_widget_style",
+  parent = "draggable_space",
+  height = 40,
+  minimal_width = 24,
+  horizontally_stretchable = "on",
+}

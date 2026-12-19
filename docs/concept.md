@@ -2,8 +2,8 @@
 
 A DSP-style build menu for Factorio.
 
-**Status:** Draft v0.2
-**Target:** Factorio 2.0, optional Space Age support
+**Status:** v0.3 (implemented in mod version 0.1.0)
+**Target:** Factorio 2.1, optional Space Age support
 
 > **Changes since v0.1:** separate key groups for categories and items, a single category page (Space Age integrated), mouse wheel removed, own back key instead of `player.opened`, cursor handling via `LuaPlayer::pipette`, slot states via styles, recipe mapping, additional events. Details: [Changelog](#16-changelog-v01--v02).
 
@@ -35,7 +35,10 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | D6 | Pages | **One** category page; Space Age buildings are sorted into it |
 | D7 | Mouse wheel | Not used in v1 |
 | D8 | Closing / back | Own back key; the menu is **not** registered as `player.opened` |
-| D9 | Favorites | Own key (`Alt+F` by default), since `Alt+1–0` is needed for 10 categories |
+| D9 | Favorites | Own key (`Alt+V` by default), since `Alt+1–0` is needed for 10 categories |
+| D11 | Slot positions | Fixed per game: a locked building leaves an empty slot instead of shifting the others |
+| D12 | Game version | Factorio 2.1 (current release since June 2026; its API differs from 2.0) |
+| D13 | Default keys | Toggle `Alt+N`, favorites `Alt+V`, back `Alt+Backspace`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
 | D10 | Cursor | `LuaPlayer::pipette()` instead of manual stack transfer |
 
 **Rationale for D2:** Factorio's `custom-input` prototypes decide *statically* whether they consume a key (`consuming = "game-only"`). Keys cannot be consumed only while the menu is open, so taking over `1–0` would permanently break the vanilla quickbar keys.
@@ -50,6 +53,8 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 
 **Rationale for D8:** Esc can only be caught by setting `player.opened` to the menu. That conflicts with the "always visible" mode and can interfere with building. A dedicated key has no side effects.
 
+**Rationale for D11:** Muscle memory: `Alt+Shift+3` must not change its meaning because a technology was researched.
+
 **Rationale for D10:** `pipette()` reproduces vanilla behavior (pick from inventory, ghost fallback, return the previous cursor content, hand location, quality). The manual `clear_cursor` + `transfer_stack` approach fails with a full inventory and moves only one stack.
 
 ---
@@ -60,7 +65,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 ┌───────────────────────────────────────────────────────────────────────┐
 │  ⓘ Fast transport belt · 128 in inventory · [Shift+Click] craft      │  ← (C) Info line (fixed height)
 ├───────────────────────────────────────────────────────────────────────┤
-│  [1]▣ [2]▣ [3]▣ [4]▣ [5]▣ [6]▣ [7]▣ [8]▣ [9]▣ [0]▣   [F]★   ⠿  ⚙      │  ← (A) Category bar
+│  [1]▣ [2]▣ [3]▣ [4]▣ [5]▣ [6]▣ [7]▣ [8]▣ [9]▣ [0]▣   [V]★   ⠿  ↺      │  ← (A) Category bar
 ├───────────────────────────────────────────────────────────────────────┤
 │  [1]▣  [2]▣  [3]▣  [4]▣  [5]▣  [6]▣  [7]▣  [8]▣  [9]▣  [0]▣          │  ← (B) Item bar
 │   128   40    0     12    3    ·     ·     ·     ·     ·             │
@@ -73,11 +78,11 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 
 | ID | Component | Purpose |
 |---|---|---|
-| A | Category bar | Select a category (`Alt+1–0`) or favorites (`Alt+F`) |
+| A | Category bar | Select a category (`Alt+1–0`) or favorites (`Alt+V`) |
 | B | Item bar | Select a building in the active category (`Alt+Shift+1–0`) |
 | C | Info line (optional) | Name, inventory count and status of the hovered or selected item |
 | D | Root frame | Positioning, background, drag handle (⠿) |
-| E | Settings button ⚙ | Opens per-player settings |
+| E | Reset button ↺ | Resets a dragged position; the tooltip points to the per-player mod settings (scripts cannot open the settings dialog) |
 
 ---
 
@@ -89,7 +94,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 |---|---|
 | Parent | `player.gui.screen` |
 | Type | `frame`, direction `vertical` |
-| Style | `frame` with reduced padding (check whether a quickbar frame style exists in 2.0 and reuse it) |
+| Style | `ebb_root_frame`, based on vanilla `slot_window_frame` (the quickbar frame); slot rows use `slot_button_deep_frame` |
 | Position | bottom center, **above the vanilla quickbar** |
 | Recalculated on | resolution change, UI scale change, **any height change** (compact mode, info line toggled) |
 | Movable | drag handle (`empty-widget` with `drag_target`); position stored per player |
@@ -113,9 +118,9 @@ y =  display_resolution.height - (frame_height × display_scale) - bottom_offset
 **Structure (left to right):**
 
 1. **10 category slots:** keys `Alt+1` … `Alt+0`
-2. **Favorites slot ★:** key `Alt+F`, visually separated
+2. **Favorites slot ★:** key `Alt+V`, visually separated
 3. **Drag handle ⠿**
-4. **⚙ Settings**
+4. **↺ Reset position**
 
 **Category slot:**
 
@@ -168,7 +173,7 @@ Item slots are **never** set to `enabled = false`, because disabled buttons rais
 |---|---|---|
 | Available (count > 0) | `slot_button` | Item into cursor |
 | Not in inventory | custom style `ebb_slot_missing` (dimmed) | Ghost into cursor (D4) |
-| Craftable | `ebb_slot_missing` + ⚒ child sprite | `Shift+Click` queues crafting |
+| Craftable | grey icon; info line says "Shift+click to craft" | `Shift+Click` queues crafting |
 | Not buildable on current surface | `red_slot_button` | Blocked; tooltip explains why |
 | In cursor | `yellow_slot_button` | See section 8 |
 | Placeholder | custom style `ebb_slot_empty` | None |
@@ -229,7 +234,7 @@ One page. Items marked * only appear with Space Age.
 | `Alt+8` | **Defense** | `stone-wall`, `gate`, `gun-turret`, `laser-turret`, `flamethrower-turret`, `artillery-turret`, `land-mine`, `rocket-turret`*, `tesla-turret`*, `railgun-turret`* | 10 |
 | `Alt+9` | **Circuits** | `arithmetic-combinator`, `decider-combinator`, `selector-combinator`, `constant-combinator`, `power-switch`, `programmable-speaker`, `display-panel`, `small-lamp`, `radar` | 9 |
 | `Alt+0` | **Space & Planets** | `rocket-silo`, `cargo-landing-pad`*, `cargo-bay`*, `asteroid-collector`*, `thruster`*, `crusher`*, `agricultural-tower`*, `captive-biter-spawner`* | 8 |
-| `Alt+F` | **Favorites ★** | User-defined, max. 10 | ≤ 10 |
+| `Alt+V` | **Favorites ★** | User-defined, max. 10 | ≤ 10 |
 
 **Moves compared to v0.1:**
 
@@ -250,9 +255,9 @@ One page. Items marked * only appear with Space Age.
 
 | Input | Action |
 |---|---|
-| Toggle key (configurable, default not `B`, which opens the blueprint library in vanilla) | Open / close the menu |
+| Toggle key (`Alt+N` by default) | Open / close the menu |
 | `Alt+1–0` | Select category (opens the menu if it is closed) |
-| `Alt+F` | Select favorites |
+| `Alt+V` | Select favorites |
 | `Alt+Shift+1–0` | Select item in the active category → into cursor |
 | `Alt+Shift+<n>` again, member of the tier group in cursor | Next tier |
 | Back key (configurable, default `Alt+Backspace`) | Deselect category; if none is selected, close the menu |
@@ -290,7 +295,7 @@ Recipe names do not have to match item names, and Space Age adds recycling recip
 - `item → recipes` via `prototypes.get_recipe_filtered` with the filter `has-product-item`, excluding recycling recipes and recipes that are hidden.
 - Cached per force in `storage.forces[force_index].available_items`, refreshed by the research events (section 12).
 - "Craftable" = `player.get_craftable_count(recipe) > 0` for a recipe whose category the character can handcraft.
-- `Shift+Click` → `player.begin_crafting{ recipe = …, count = 1 }` (`count = 5` with `Shift+Ctrl+Click`).
+- `Shift+Click` → `player.begin_crafting{ recipe = …, count = 1 }` (`count = 5` with `Shift+Right-click`).
 
 ---
 
@@ -322,7 +327,6 @@ screen
    └─ flow   "ebb_item_row"             (horizontal)
       └─ sprite-button ×10                tags = { slot_index = n }, raise_hover_events
          ├─ label (key)                   ignored_by_interaction
-         └─ sprite (⚒ craftable marker)   ignored_by_interaction, visible = false
 ```
 
 The GUI is built once per player. Switching categories only updates `sprite`, `number`, `tooltip`, `elem_tooltip`, `style` and `toggled`.
@@ -387,8 +391,8 @@ Mode, ghost, info line and offset are read from the per-player mod settings (`pl
 | Ghost when not in inventory | per player | On |
 | Close after placing | per player | Off |
 | Show info line | per player | On |
-| Bottom offset (px) | per player | 64 (initial placement only; dragging overrides it) |
-| Reset position | button in the ⚙ panel | – |
+| Bottom offset (px) | per player | 104 (initial placement only; dragging overrides it) |
+| Reset position | ↺ button on the bar | – |
 
 All keys (toggle, back, categories, favorites, items) are rebound in the vanilla controls menu.
 
@@ -408,13 +412,16 @@ All keys (toggle, back, categories, favorites, items) are rebound in the vanilla
 
 ## 15. Open questions
 
-1. Is `Alt+F` a good favorites key, or should it be another key? `Alt+1–0` is fully used by 10 categories.
-2. Are `Alt+<n>` and `Alt+Shift+<n>` free in vanilla 2.0 and not grabbed by common desktop environments (e.g. some Linux window managers use `Alt+<n>`)?
-3. `cargo-landing-pad`: base game or Space Age only? Harmless either way thanks to the "skip unknown items" rule, but the table marker should be correct.
-4. Exact `pipette` signature and behavior with `allow_ghost` (see section 8.1).
-5. Which vanilla style fits the root frame best in 2.0?
+1. Are `Alt+<n>` and `Shift+Alt+<n>` free of engine-level bindings and not grabbed by common desktop environments (some Linux window managers use `Alt+<n>`)? Needs an in-game check.
+2. Does a `label` child render inside a `sprite-button` as intended (key hint top left)? The code tolerates a failure.
+3. Is 104 px a good default distance above the vanilla quickbar for one and two rows?
 
----
+**Resolved since v0.2:**
+
+- Favorites key: `Alt+F` is the vanilla *Toggle personal roboport* key, so favorites use `Alt+V`.
+- `cargo-landing-pad` is a base-game item, not Space Age only.
+- `LuaPlayer::pipette(id, quality?, allow_ghost?)` exists in 2.1 and takes a **prototype object** (`prototypes.item[name]`), not a name. `pipette_entity` was removed in 2.1.
+- Root frame style: vanilla `slot_window_frame`.
 
 ## 16. Changelog v0.1 → v0.2
 
@@ -422,7 +429,7 @@ All keys (toggle, back, categories, favorites, items) are rebound in the vanilla
 |---|---|---|
 | Hotkeys | `Alt+1–0` for both category and item, meaning depends on state | `Alt+1–0` categories, `Alt+Shift+1–0` items (D5) |
 | Pages | Page 2 for Space Age, only reachable by mouse | One page, Space Age integrated (D6) |
-| Favorites | Category key 0 | Own key `Alt+F` (D9) |
+| Favorites | Category key 0 | Own key `Alt+V` (D9) |
 | Mouse wheel | Category switching, tier cycling | Removed (D7) |
 | Back | `Esc` / right click | Own back key (D8) |
 | Cursor | `clear_cursor` + `transfer_stack` | `player.pipette()` (D10) |
