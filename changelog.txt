@@ -1,0 +1,12 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-19
+  Features:
+    - Category bar (Alt+1 … Alt+0) and item bar (Shift+Alt+1 … Shift+Alt+0) above the vanilla quickbar.
+    - Ten curated categories including Space Age buildings, plus favorites (Alt+V).
+    - Tier groups for belts, underground belts, splitters, chests, mining drills, furnaces, assemblers, labs and lightning rods.
+    - Ghost in cursor when the building is not in the inventory (can be disabled).
+    - Shift+click crafts one, Shift+right-click crafts five, Ctrl+click toggles favorites.
+    - Visibility modes: toggle (Alt+N), always visible, compact.
+    - Draggable bar; position is kept per player.
+    - English and German locale.

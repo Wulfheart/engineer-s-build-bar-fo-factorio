@@ -1,0 +1,9 @@
+{
+  "name": "engineers-build-bar",
+  "version": "0.1.0",
+  "title": "Engineer's Build Bar",
+  "author": "Wulfheart",
+  "factorio_version": "2.1",
+  "description": "A two-keystroke build menu inspired by Dyson Sphere Program: pick a category, then a building. Sits above the vanilla quickbar.",
+  "dependencies": ["base >= 2.1", "? space-age"]
+}
