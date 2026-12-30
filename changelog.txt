@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-12-30
+  Changes:
+    - The bar now sits directly above the vanilla quickbar and has exactly its width (468 px); positions dragged in 0.1.0 are reset once.
+    - Item row on top, category row below.
+    - Larger, outlined key hints in the slots.
+    - Default distance from the bottom of the screen is now 96 px.
+  Removed:
+    - Favorites (Alt+V, Ctrl+click).
+    - Info line and its setting.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-12-19
   Features:

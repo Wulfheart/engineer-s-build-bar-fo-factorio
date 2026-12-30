@@ -5,7 +5,6 @@
 local inputs = {
   { name = "ebb-toggle", key_sequence = "ALT + N", order = "a" },
   { name = "ebb-back", key_sequence = "ALT + BACKSPACE", order = "b" },
-  { name = "ebb-favorites", key_sequence = "ALT + V", order = "c" },
 }
 
 local digit_keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
@@ -40,21 +39,25 @@ styles.ebb_root_frame = {
   vertical_flow_style = { type = "vertical_flow_style", vertical_spacing = 4 },
 }
 
-styles.ebb_info_label = {
-  type = "label_style",
-  parent = "label",
-  height = 20,
-  single_line = true,
-  horizontally_stretchable = "on",
-  left_padding = 2,
-}
+-- Key hints in the slots: bold, white, with a dark outline so they stay readable on any icon.
+data:extend({
+  {
+    type = "font",
+    name = "ebb-key-font",
+    from = "default-bold",
+    size = 14,
+    border = true,
+    border_color = { 0, 0, 0 },
+  },
+})
 
 styles.ebb_key_label = {
   type = "label_style",
-  parent = "count_label",
-  font = "default-tiny-bold",
+  parent = "label",
+  font = "ebb-key-font",
+  font_color = { 1, 1, 1 },
   left_padding = 3,
-  top_padding = 0,
+  top_padding = -1,
 }
 
 styles.ebb_drag_handle = {

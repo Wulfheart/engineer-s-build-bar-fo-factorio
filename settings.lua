@@ -22,17 +22,10 @@ data:extend({
     order = "c",
   },
   {
-    type = "bool-setting",
-    name = "ebb-show-info",
-    setting_type = "runtime-per-user",
-    default_value = true,
-    order = "d",
-  },
-  {
     type = "int-setting",
     name = "ebb-bottom-offset",
     setting_type = "runtime-per-user",
-    default_value = 104,
+    default_value = 96,
     minimum_value = 0,
     maximum_value = 2000,
     order = "e",

@@ -5,7 +5,6 @@
 local catalog = {}
 
 catalog.SLOTS = 10
-catalog.FAVORITES = 11 -- category index used for the favorites slot
 
 --- Tier groups: one slot that cycles through all researched members.
 catalog.groups = {

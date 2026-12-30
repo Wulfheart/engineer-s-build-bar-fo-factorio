@@ -1,4 +1,14 @@
 -- Building, layout and rendering of the bar. Holds no game logic; bar.lua decides what to show.
+--
+-- Layout (bottom of the screen, directly above the vanilla quickbar and exactly as wide):
+--
+--   ┌─────────────────────────────────────────────┐
+--   │ [1][2][3][4][5][6][7][8][9][0]   ⠿ drag     │  item row (hidden in compact mode until a category is chosen)
+--   │ [1][2][3][4][5][6][7][8][9][0]   ↺ reset    │  category row
+--   └─────────────────────────────────────────────┘
+--   ┌─────────────────────────────────────────────┐
+--   │              vanilla quickbar               │
+--   └─────────────────────────────────────────────┘
 
 local catalog = require("scripts.catalog")
 
@@ -9,17 +19,35 @@ local PAD = 4 -- slot_window_frame padding
 local SPACING = 4 -- ebb_root_frame vertical spacing
 local SLOT = 40
 local GAP = 8
-local INFO_HEIGHT = 20
-local RESET_SIZE = 24
-local DRAG_WIDTH = 48
+local SIDE = 52 -- column right of the slots: drag handle / reset button
 
-gui.WIDTH = PAD * 2 + catalog.SLOTS * SLOT + GAP + SLOT + GAP + DRAG_WIDTH + GAP + RESET_SIZE
+-- Same width as the vanilla quickbar (quickbar_holder_flow.minimal_width in core/prototypes/style.lua).
+gui.WIDTH = PAD * 2 + catalog.SLOTS * SLOT + GAP + SIDE
 
 local KEY_LABELS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 
---- Small key hint in the top-left corner of a slot. Purely decorative, so a failure is ignored.
+--- Key hint in the top-left corner of a slot. Purely decorative, so a failure is ignored.
 local function add_key_label(button, caption)
   pcall(button.add, { type = "label", style = "ebb_key_label", caption = caption, ignored_by_interaction = true })
+end
+
+local function add_slot_row(parent, kind)
+  local row = parent.add({ type = "flow", direction = "horizontal" })
+  row.style.horizontal_spacing = GAP
+  row.style.vertical_align = "center"
+  local frame = row.add({ type = "frame", direction = "horizontal", style = "slot_button_deep_frame" })
+  local buttons = {}
+  for i = 1, catalog.SLOTS do
+    local button = frame.add({
+      type = "sprite-button",
+      style = "slot_button",
+      mouse_button_filter = { "left", "right" },
+      tags = { ebb = kind, index = i },
+    })
+    add_key_label(button, KEY_LABELS[i])
+    buttons[i] = button
+  end
+  return row, buttons
 end
 
 function gui.destroy(player)
@@ -30,61 +58,28 @@ end
 --- Builds the GUI once and returns the cached element references.
 function gui.build(player)
   gui.destroy(player)
-  local refs = { categories = {}, items = {} }
+  local refs = {}
 
   local root = player.gui.screen.add({ type = "frame", name = "ebb_root", direction = "vertical", style = "ebb_root_frame" })
   refs.root = root
 
-  refs.info = root.add({ type = "label", style = "ebb_info_label" })
-
-  local category_row = root.add({ type = "flow", direction = "horizontal" })
-  category_row.style.horizontal_spacing = GAP
-  category_row.style.vertical_align = "center"
-
-  local category_frame = category_row.add({ type = "frame", direction = "horizontal", style = "slot_button_deep_frame" })
-  for i = 1, catalog.SLOTS do
-    local button = category_frame.add({
-      type = "sprite-button",
-      style = "slot_button",
-      tags = { ebb = "category", index = i },
-    })
-    add_key_label(button, KEY_LABELS[i])
-    refs.categories[i] = button
-  end
-
-  local favorites_frame = category_row.add({ type = "frame", direction = "horizontal", style = "slot_button_deep_frame" })
-  refs.categories[catalog.FAVORITES] = favorites_frame.add({
-    type = "sprite-button",
-    style = "slot_button",
-    sprite = "virtual-signal/signal-star",
-    tooltip = { "ebb.favorites-tooltip" },
-    tags = { ebb = "category", index = catalog.FAVORITES },
-  })
-
-  local drag = category_row.add({ type = "empty-widget", style = "ebb_drag_handle" })
+  refs.item_row, refs.items = add_slot_row(root, "item")
+  local drag = refs.item_row.add({ type = "empty-widget", style = "ebb_drag_handle" })
   drag.drag_target = root
   drag.tooltip = { "ebb.drag-tooltip" }
 
-  refs.reset = category_row.add({
+  local category_row
+  category_row, refs.categories = add_slot_row(root, "category")
+  local side = category_row.add({ type = "flow", direction = "horizontal" })
+  side.style.width = SIDE
+  side.style.horizontal_align = "center"
+  refs.reset = side.add({
     type = "sprite-button",
     style = "frame_action_button",
     sprite = "utility/reset_white",
     tooltip = { "ebb.reset-tooltip" },
     tags = { ebb = "reset" },
   })
-
-  refs.item_frame = root.add({ type = "frame", direction = "horizontal", style = "slot_button_deep_frame" })
-  for i = 1, catalog.SLOTS do
-    local button = refs.item_frame.add({
-      type = "sprite-button",
-      style = "slot_button",
-      raise_hover_events = true,
-      mouse_button_filter = { "left", "right" },
-      tags = { ebb = "item", index = i },
-    })
-    add_key_label(button, KEY_LABELS[i])
-    refs.items[i] = button
-  end
 
   return refs
 end
@@ -93,10 +88,8 @@ function gui.is_valid(refs)
   return refs and refs.root and refs.root.valid
 end
 
---- Height of the root frame for the given visibility of info line and item row.
-function gui.height(show_info, show_items)
+function gui.height(show_items)
   local height = PAD * 2 + SLOT
-  if show_info then height = height + INFO_HEIGHT + SPACING end
   if show_items then height = height + SPACING + SLOT end
   return height
 end
@@ -107,10 +100,9 @@ function gui.layout(player, pdata, view)
   local refs = pdata.gui
   local root = refs.root
   root.visible = view.visible
-  refs.info.visible = view.show_info
-  refs.item_frame.visible = view.show_items
+  refs.item_row.visible = view.show_items
 
-  local height = gui.height(view.show_info, view.show_items)
+  local height = gui.height(view.show_items)
   root.style.width = gui.WIDTH
   root.style.height = height
 
@@ -130,7 +122,7 @@ function gui.layout(player, pdata, view)
   pdata.height = height
 end
 
---- Category bar: icons, active highlight, greyed-out categories.
+--- Category row: icons, active highlight, greyed-out categories.
 function gui.render_categories(pdata, states)
   local resolved = catalog.get()
   for i = 1, catalog.SLOTS do
@@ -141,7 +133,6 @@ function gui.render_categories(pdata, states)
     button.enabled = states[i]
     button.toggled = pdata.category == i
   end
-  pdata.gui.categories[catalog.FAVORITES].toggled = pdata.category == catalog.FAVORITES
 end
 
 local function reset_slot(button)
@@ -152,7 +143,7 @@ local function reset_slot(button)
   button.tooltip = nil
 end
 
---- Item bar. `views` comes from bar.lua: one table per slot, or nil for an empty slot.
+--- Item row. `views` comes from bar.lua: one table per slot, or nil for an empty slot.
 function gui.render_items(pdata, views)
   for i = 1, catalog.SLOTS do
     local button = pdata.gui.items[i]
@@ -174,13 +165,8 @@ function gui.render_items(pdata, views)
       button.sprite = "item/" .. view.item
       button.number = view.count > 0 and view.count or nil
       button.elem_tooltip = { type = "item", name = view.item }
-      button.tooltip = view.hint
     end
   end
-end
-
-function gui.render_info(pdata, caption)
-  pdata.gui.info.caption = caption or ""
 end
 
 return gui
