@@ -6,13 +6,16 @@ local inputs = {
   { name = "ebb-toggle", key_sequence = "ALT + N", order = "a" },
 }
 
--- Alt+1..0 select a category. Plain 1..0 belong to the vanilla quickbar, and vanilla has no Alt+digit bindings.
+-- 1..0 select a category and replace the vanilla quickbar keys: "game-only" blocks the vanilla
+-- control on the same key. Consumption follows the binding, so rebinding these inputs (e.g. to
+-- ALT + 1..0) gives the plain digits back to the quickbar.
 local digit_keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 for i, key in ipairs(digit_keys) do
   inputs[#inputs + 1] = {
     name = "ebb-category-" .. i,
-    key_sequence = "ALT + " .. key,
+    key_sequence = key,
     order = string.format("d-%02d", i),
+    consuming = "game-only",
   }
 end
 

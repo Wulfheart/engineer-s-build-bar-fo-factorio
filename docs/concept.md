@@ -2,10 +2,12 @@
 
 A DSP-style build menu for Factorio.
 
-**Status:** v0.6 (implemented in mod version 0.4.0)
+**Status:** v0.7 (implemented in mod version 0.5.0)
 **Target:** Factorio 2.1, optional Space Age support
 
 > **Changes in v0.4:** the bar sits directly above the vanilla quickbar and has exactly its width; the item row is on top, the category row below; favorites and the info line are removed; key hints use a larger outlined font. Details: [Changelog](#16-changelog).
+>
+> **Changes in v0.7:** categories use plain `1–0` and replace the vanilla quickbar keys (D2 revised).
 >
 > **Changes in v0.6:** `Alt+1–0` always select a category, `F1–F10` always pick a building; both rows are always visible. Focus navigation, back key and compact mode are removed. See [section 7](#7-controls).
 
@@ -30,7 +32,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | # | Topic | Decision |
 |---|---|---|
 | D1 | Categories | Fixed, curated categories (no auto-generation from subgroups in v1) |
-| D2 | Hotkeys | Modifier keys only; vanilla quickbar keys stay untouched |
+| D2 | Hotkeys | Plain `1–0` for categories, replacing the vanilla quickbar keys (v0.7); `F1–F10` for buildings |
 | D3 | Vanilla quickbar | Stays visible **below** the build menu |
 | D4 | Item not in inventory | Put a **ghost** into the cursor by default (can be disabled in settings) |
 | D5 | Key groups | `Alt+1–0` always select a category, `F1–F10` always pick a building of the active category (v0.6) |
@@ -40,16 +42,16 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | D9 | Favorites | Removed in v0.4 |
 | D11 | Slot positions | Fixed per game: a locked building leaves an empty slot instead of shifting the others |
 | D12 | Game version | Factorio 2.1 (current release since June 2026; its API differs from 2.0) |
-| D13 | Default keys | Toggle `Alt+N`, categories `Alt+1–0`, buildings `F1–F10`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
+| D13 | Default keys | Toggle `Alt+N`, categories `1–0`, buildings `F1–F10`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
 | D14 | Placement | Directly above the vanilla quickbar, same width (468 px), centered; item row on top, category row below |
 | D15 | Info line | Removed; the vanilla item tooltip and the slot states carry the information |
 | D10 | Cursor | `LuaPlayer::pipette()` instead of manual stack transfer |
 
-**Rationale for D2:** Factorio's `custom-input` prototypes decide *statically* whether they consume a key (`consuming = "game-only"`). Keys cannot be consumed only while the menu is open, so taking over `1–0` would permanently break the vanilla quickbar keys.
+**Rationale for D2:** Factorio's `custom-input` prototypes decide *statically* whether they consume a key (`consuming = "game-only"`); a key cannot be consumed only while the bar is open. v0.1–v0.6 therefore kept `1–0` for the vanilla quickbar and used `Alt+1–0`. In v0.7 the bar takes over `1–0` permanently. The vanilla quickbar stays visible (D3) and works with the mouse. Consumption follows the binding: a player who rebinds the category keys to `Alt+1–0` gets the plain digits back for the quickbar.
 
 **Rationale for D4:** Ghosts fit Factorio's construction-robot gameplay: the player can plan now and robots build later.
 
-**Rationale for D5:** One key group per row, without any state, is the simplest rule. Plain `1–0` stay with the vanilla quickbar (D2). `F1–F10` sit directly above the digits on the keyboard, mirroring the two rows of the bar. `Alt+F1–F10` was rejected because `Alt+F4` closes the game window on Windows and many Linux desktops. A moving focus (v0.5) was tried and dropped.
+**Rationale for D5:** One key group per row, without any state, is the simplest rule. `F1–F10` sit directly above the digits on the keyboard, mirroring the two rows of the bar. `Alt+F1–F10` was rejected because `Alt+F4` closes the game window on Windows and many Linux desktops. A moving focus (v0.5) was tried and dropped.
 
 **Rationale for D6:** A second page has no keyboard path. Space Age buildings would need a mouse click or a third key press.
 
@@ -80,7 +82,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 
 | ID | Component | Purpose |
 |---|---|---|
-| A | Category row (bottom) | Select a category (`Alt+1–0`) |
+| A | Category row (bottom) | Select a category (`1–0`) |
 | B | Item row (top) | Select a building in the active category (`F1–F10`) |
 | D | Root frame | Positioning, background, drag handle (⠿) |
 | E | Reset button ↺ | Resets a dragged position; the tooltip points to the per-player mod settings (scripts cannot open the settings dialog) |
@@ -122,7 +124,7 @@ y =  display_resolution.height - (frame_height × display_scale) - bottom_offset
 
 **Structure (left to right):**
 
-1. **10 category slots:** keys `Alt+1` … `Alt+0`
+1. **10 category slots:** keys `1` … `0`
 2. **↺ Reset position**
 
 The item row has the **drag handle ⠿** in the same column.
@@ -141,7 +143,7 @@ The item row has the **drag handle ⠿** in the same column.
 | Element | `sprite-button`, style `slot_button` |
 | Size | 40×40 px (vanilla slot size) |
 | Icon | configured representative building, e.g. transport belt for *Transport* |
-| Tooltip | category name + key, e.g. "Transport [Alt+1]" |
+| Tooltip | category name + key, e.g. "Transport [1]" (the bound key is shown via `__CONTROL__`) |
 
 | State | Implementation |
 |---|---|
@@ -218,16 +220,16 @@ One page. Items marked * only appear with Space Age.
 
 | Key | Category | Items | Slots |
 |---|---|---|---|
-| `Alt+1` | **Transport** | Transport belt ⟳, Underground belt ⟳, Splitter ⟳, `burner-inserter`, `inserter`, `long-handed-inserter`, `fast-inserter`, `bulk-inserter`, `stack-inserter`* | 9 |
-| `Alt+2` | **Storage & Robots** | Chest ⟳, `active-provider-chest`, `passive-provider-chest`, `storage-chest`, `buffer-chest`, `requester-chest`, `roboport` | 7 |
-| `Alt+3` | **Fluids & Chemistry** | `pipe`, `pipe-to-ground`, `pump`, `storage-tank`, `offshore-pump`, `oil-refinery`, `chemical-plant`, `cryogenic-plant`* | 8 |
-| `Alt+4` | **Trains** | `rail`, `rail-ramp`*, `rail-support`*, `train-stop`, `rail-signal`, `rail-chain-signal`, `locomotive`, `cargo-wagon`, `fluid-wagon`, `artillery-wagon` | 10 |
-| `Alt+5` | **Production** | Mining drill ⟳, `pumpjack`, Furnace ⟳, Assembling machine ⟳, Lab ⟳, `beacon`, `foundry`*, `electromagnetic-plant`*, `recycler`*, `biochamber`* | 10 |
-| `Alt+6` | **Power** | `small-electric-pole`, `medium-electric-pole`, `big-electric-pole`, `substation`, `boiler`, `steam-engine`, `solar-panel`, `accumulator`, Lightning ⟳* | 9 |
-| `Alt+7` | **Nuclear & Heat** | `centrifuge`, `nuclear-reactor`, `heat-exchanger`, `steam-turbine`, `heat-pipe`, `heating-tower`*, `fusion-reactor`*, `fusion-generator`* | 8 |
-| `Alt+8` | **Defense** | `stone-wall`, `gate`, `gun-turret`, `laser-turret`, `flamethrower-turret`, `artillery-turret`, `land-mine`, `rocket-turret`*, `tesla-turret`*, `railgun-turret`* | 10 |
-| `Alt+9` | **Circuits** | `arithmetic-combinator`, `decider-combinator`, `selector-combinator`, `constant-combinator`, `power-switch`, `programmable-speaker`, `display-panel`, `small-lamp`, `radar` | 9 |
-| `Alt+0` | **Space & Planets** | `rocket-silo`, `cargo-landing-pad`*, `cargo-bay`*, `asteroid-collector`*, `thruster`*, `crusher`*, `agricultural-tower`*, `captive-biter-spawner`* | 8 |
+| `1` | **Transport** | Transport belt ⟳, Underground belt ⟳, Splitter ⟳, `burner-inserter`, `inserter`, `long-handed-inserter`, `fast-inserter`, `bulk-inserter`, `stack-inserter`* | 9 |
+| `2` | **Storage & Robots** | Chest ⟳, `active-provider-chest`, `passive-provider-chest`, `storage-chest`, `buffer-chest`, `requester-chest`, `roboport` | 7 |
+| `3` | **Fluids & Chemistry** | `pipe`, `pipe-to-ground`, `pump`, `storage-tank`, `offshore-pump`, `oil-refinery`, `chemical-plant`, `cryogenic-plant`* | 8 |
+| `4` | **Trains** | `rail`, `rail-ramp`*, `rail-support`*, `train-stop`, `rail-signal`, `rail-chain-signal`, `locomotive`, `cargo-wagon`, `fluid-wagon`, `artillery-wagon` | 10 |
+| `5` | **Production** | Mining drill ⟳, `pumpjack`, Furnace ⟳, Assembling machine ⟳, Lab ⟳, `beacon`, `foundry`*, `electromagnetic-plant`*, `recycler`*, `biochamber`* | 10 |
+| `6` | **Power** | `small-electric-pole`, `medium-electric-pole`, `big-electric-pole`, `substation`, `boiler`, `steam-engine`, `solar-panel`, `accumulator`, Lightning ⟳* | 9 |
+| `7` | **Nuclear & Heat** | `centrifuge`, `nuclear-reactor`, `heat-exchanger`, `steam-turbine`, `heat-pipe`, `heating-tower`*, `fusion-reactor`*, `fusion-generator`* | 8 |
+| `8` | **Defense** | `stone-wall`, `gate`, `gun-turret`, `laser-turret`, `flamethrower-turret`, `artillery-turret`, `land-mine`, `rocket-turret`*, `tesla-turret`*, `railgun-turret`* | 10 |
+| `9` | **Circuits** | `arithmetic-combinator`, `decider-combinator`, `selector-combinator`, `constant-combinator`, `power-switch`, `programmable-speaker`, `display-panel`, `small-lamp`, `radar` | 9 |
+| `0` | **Space & Planets** | `rocket-silo`, `cargo-landing-pad`*, `cargo-bay`*, `asteroid-collector`*, `thruster`*, `crusher`*, `agricultural-tower`*, `captive-biter-spawner`* | 8 |
 
 **Moves compared to v0.1:**
 
@@ -248,7 +250,7 @@ One page. Items marked * only appear with Space Age.
 
 | Input | Action |
 |---|---|
-| `Alt+1–0` | Select category n; opens the bar if it is closed |
+| `1–0` | Select category n; opens the bar if it is closed |
 | `F1–F10` | Building n of the active category into the cursor; also with the bar closed |
 | Same `F<n>` again, building in the cursor | Next tier (tier groups) or empty the cursor (single buildings) |
 | Toggle key (`Alt+N` by default) | Open / close the bar |
@@ -258,7 +260,7 @@ One page. Items marked * only appear with Space Age.
 | `Shift+Right-click` on item | Queue crafting of 5 |
 
 - Category slots are labelled `1`–`0`, building slots `F1`–`F10`.
-- `F1–F10` use `consuming = "game-only"`, so vanilla debug functions on F keys (e.g. `F4`, `F5`) do not fire at the same time. `Alt+1–0` use `consuming = "none"`; vanilla has no `Alt+digit` bindings.
+- `F1–F10` use `consuming = "game-only"`, so vanilla debug functions on F keys (e.g. `F4`, `F5`) do not fire at the same time. `1–0` also use `consuming = "game-only"`, which blocks the vanilla quickbar action on these keys.
 - All keys are `custom-input` prototypes and can be rebound in the vanilla controls menu.
 - The mouse wheel is not used (D7).
 
@@ -380,7 +382,7 @@ Mode, ghost and offset are read from the per-player mod settings (`player.mod_se
 | Bottom offset (px) | per player | 96 = directly above the quickbar (initial placement only; dragging overrides it) |
 | Reset position | ↺ button on the bar | – |
 
-All keys (toggle, `Alt+1–0`, `F1–F10`) are rebound in the vanilla controls menu.
+All keys (toggle, `1–0`, `F1–F10`) are rebound in the vanilla controls menu.
 
 ---
 
@@ -411,6 +413,12 @@ All keys (toggle, `Alt+1–0`, `F1–F10`) are rebound in the vanilla controls m
 - Root frame style: vanilla `slot_window_frame`.
 
 ## 16. Changelog
+
+### v0.6 → v0.7
+
+| Topic | v0.6 | v0.7 |
+|---|---|---|
+| Category keys | `Alt+1–0` | `1–0`, replacing the vanilla quickbar keys |
 
 ### v0.5 → v0.6
 

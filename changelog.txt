@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 2026-12-30
+  Changes:
+    - Categories are now selected with 1 … 0 instead of Alt+1 … Alt+0. These keys replace the vanilla quickbar keys; the quickbar itself stays visible and usable with the mouse.
+    - To get the vanilla quickbar keys back, rebind the category keys (e.g. to Alt+1 … Alt+0) under Settings → Controls → Mods.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.0
 Date: 2026-12-30
   Changes:
