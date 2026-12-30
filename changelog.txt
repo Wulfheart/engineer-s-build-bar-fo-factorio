@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-12-30
+  Changes:
+    - Alt+1 … Alt+0 now act on the focused row: first the category, then the building. The focus stays on the buildings, so the same key again cycles the tier.
+    - The focused row shows its key hints in yellow, the other row in grey.
+    - Alt+Backspace moves the focus back to the categories; pressed again, it closes the bar.
+    - F1 … F10 pick a building of the active category directly and hand the focus back to the categories.
+    - Shift+Alt+1 … Shift+Alt+0 are no longer used. Key bindings from 0.2.0 for the category and item keys need to be set again if they were changed.
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-12-30
   Changes:

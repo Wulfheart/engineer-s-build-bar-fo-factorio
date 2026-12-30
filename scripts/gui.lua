@@ -3,7 +3,7 @@
 -- Layout (bottom of the screen, directly above the vanilla quickbar and exactly as wide):
 --
 --   ┌─────────────────────────────────────────────┐
---   │ [1][2][3][4][5][6][7][8][9][0]   ⠿ drag     │  item row (hidden in compact mode until a category is chosen)
+--   │ [1][2][3][4][5][6][7][8][9][0]   ⠿ drag     │  item row (compact mode: only while it has the focus)
 --   │ [1][2][3][4][5][6][7][8][9][0]   ↺ reset    │  category row
 --   └─────────────────────────────────────────────┘
 --   ┌─────────────────────────────────────────────┐
@@ -26,9 +26,14 @@ gui.WIDTH = PAD * 2 + catalog.SLOTS * SLOT + GAP + SIDE
 
 local KEY_LABELS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 
+-- Key hint colors: the focused row (where Alt+1..0 goes next) is bright, the other one dimmed.
+local FOCUSED = { 1, 0.8, 0.35 }
+local UNFOCUSED = { 0.6, 0.6, 0.6 }
+
 --- Key hint in the top-left corner of a slot. Purely decorative, so a failure is ignored.
 local function add_key_label(button, caption)
-  pcall(button.add, { type = "label", style = "ebb_key_label", caption = caption, ignored_by_interaction = true })
+  local ok, label = pcall(button.add, { type = "label", style = "ebb_key_label", caption = caption, ignored_by_interaction = true })
+  return ok and label or nil
 end
 
 local function add_slot_row(parent, kind)
@@ -36,7 +41,7 @@ local function add_slot_row(parent, kind)
   row.style.horizontal_spacing = GAP
   row.style.vertical_align = "center"
   local frame = row.add({ type = "frame", direction = "horizontal", style = "slot_button_deep_frame" })
-  local buttons = {}
+  local buttons, labels = {}, {}
   for i = 1, catalog.SLOTS do
     local button = frame.add({
       type = "sprite-button",
@@ -44,10 +49,10 @@ local function add_slot_row(parent, kind)
       mouse_button_filter = { "left", "right" },
       tags = { ebb = kind, index = i },
     })
-    add_key_label(button, KEY_LABELS[i])
+    labels[i] = add_key_label(button, KEY_LABELS[i])
     buttons[i] = button
   end
-  return row, buttons
+  return row, buttons, labels
 end
 
 function gui.destroy(player)
@@ -63,13 +68,13 @@ function gui.build(player)
   local root = player.gui.screen.add({ type = "frame", name = "ebb_root", direction = "vertical", style = "ebb_root_frame" })
   refs.root = root
 
-  refs.item_row, refs.items = add_slot_row(root, "item")
+  refs.item_row, refs.items, refs.item_labels = add_slot_row(root, "item")
   local drag = refs.item_row.add({ type = "empty-widget", style = "ebb_drag_handle" })
   drag.drag_target = root
   drag.tooltip = { "ebb.drag-tooltip" }
 
   local category_row
-  category_row, refs.categories = add_slot_row(root, "category")
+  category_row, refs.categories, refs.category_labels = add_slot_row(root, "category")
   local side = category_row.add({ type = "flow", direction = "horizontal" })
   side.style.width = SIDE
   side.style.horizontal_align = "center"
@@ -120,6 +125,17 @@ function gui.layout(player, pdata, view)
     }
   end
   pdata.height = height
+end
+
+--- Colors the key hints so the player sees which row the next Alt+1..0 acts on.
+function gui.render_focus(pdata, focus)
+  local item_color = focus == "items" and FOCUSED or UNFOCUSED
+  local category_color = focus == "items" and UNFOCUSED or FOCUSED
+  for i = 1, catalog.SLOTS do
+    local item_label, category_label = pdata.gui.item_labels[i], pdata.gui.category_labels[i]
+    if item_label then item_label.style.font_color = item_color end
+    if category_label then category_label.style.font_color = category_color end
+  end
 end
 
 --- Category row: icons, active highlight, greyed-out categories.

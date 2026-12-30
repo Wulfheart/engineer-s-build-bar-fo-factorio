@@ -7,25 +7,30 @@ local inputs = {
   { name = "ebb-back", key_sequence = "ALT + BACKSPACE", order = "b" },
 }
 
+-- Alt+1..0 act on the focused row (category, then building). Vanilla has no Alt+digit bindings.
 local digit_keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 for i, key in ipairs(digit_keys) do
   inputs[#inputs + 1] = {
-    name = "ebb-category-" .. i,
+    name = "ebb-number-" .. i,
     key_sequence = "ALT + " .. key,
     order = string.format("d-%02d", i),
   }
 end
-for i, key in ipairs(digit_keys) do
+
+-- F1..F10 always pick a building. Vanilla binds some F keys to debug functions (e.g. F4, F5),
+-- so these inputs consume the key for the game; the debug functions can be rebound if needed.
+for i = 1, 10 do
   inputs[#inputs + 1] = {
     name = "ebb-item-" .. i,
-    key_sequence = "SHIFT + ALT + " .. key,
+    key_sequence = "F" .. i,
     order = string.format("e-%02d", i),
+    consuming = "game-only",
   }
 end
 
 for _, input in pairs(inputs) do
   input.type = "custom-input"
-  input.consuming = "none"
+  input.consuming = input.consuming or "none"
   data:extend({ input })
 end
 

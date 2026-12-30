@@ -90,10 +90,10 @@ script.on_event("ebb-back", function(event)
 end)
 
 for i = 1, catalog.SLOTS do
-  script.on_event("ebb-category-" .. i, function(event)
-    bar.select_category(game.get_player(event.player_index), i)
+  script.on_event("ebb-number-" .. i, function(event)
+    bar.press_number(game.get_player(event.player_index), i)
   end)
   script.on_event("ebb-item-" .. i, function(event)
-    bar.select_item(game.get_player(event.player_index), i)
+    bar.press_function_key(game.get_player(event.player_index), i)
   end)
 end
