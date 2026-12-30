@@ -2,10 +2,12 @@
 
 A DSP-style build menu for Factorio.
 
-**Status:** v0.7 (implemented in mod version 0.5.0)
+**Status:** v0.8 (implemented in mod version 0.6.0)
 **Target:** Factorio 2.1, optional Space Age support
 
 > **Changes in v0.4:** the bar sits directly above the vanilla quickbar and has exactly its width; the item row is on top, the category row below; favorites and the info line are removed; key hints use a larger outlined font. Details: [Changelog](#16-changelog).
+>
+> **Changes in v0.8:** the bar is always visible; toggle key, visibility mode and "Close after placing" are removed.
 >
 > **Changes in v0.7:** categories use plain `1–0` and replace the vanilla quickbar keys (D2 revised).
 >
@@ -38,11 +40,11 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | D5 | Key groups | `Alt+1–0` always select a category, `F1–F10` always pick a building of the active category (v0.6) |
 | D6 | Pages | **One** category page; Space Age buildings are sorted into it |
 | D7 | Mouse wheel | Not used in v1 |
-| D8 | Closing | Only the toggle key closes the bar; the menu is **not** registered as `player.opened` (back key removed in v0.6) |
+| D8 | Visibility | Always visible (v0.8); the bar is **not** registered as `player.opened` |
 | D9 | Favorites | Removed in v0.4 |
 | D11 | Slot positions | Fixed per game: a locked building leaves an empty slot instead of shifting the others |
 | D12 | Game version | Factorio 2.1 (current release since June 2026; its API differs from 2.0) |
-| D13 | Default keys | Toggle `Alt+N`, categories `1–0`, buildings `F1–F10`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
+| D13 | Default keys | Categories `1–0`, buildings `F1–F10` (toggle `Alt+N` removed in v0.8); vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
 | D14 | Placement | Directly above the vanilla quickbar, same width (468 px), centered; item row on top, category row below |
 | D15 | Info line | Removed; the vanilla item tooltip and the slot states carry the information |
 | D10 | Cursor | `LuaPlayer::pipette()` instead of manual stack transfer |
@@ -250,10 +252,9 @@ One page. Items marked * only appear with Space Age.
 
 | Input | Action |
 |---|---|
-| `1–0` | Select category n; opens the bar if it is closed |
-| `F1–F10` | Building n of the active category into the cursor; also with the bar closed |
+| `1–0` | Select category n |
+| `F1–F10` | Building n of the active category into the cursor |
 | Same `F<n>` again, building in the cursor | Next tier (tier groups) or empty the cursor (single buildings) |
-| Toggle key (`Alt+N` by default) | Open / close the bar |
 | Left click on category | Select category |
 | Left click on item | Item or ghost into cursor; again: next tier (see section 8) |
 | `Shift+Click` on item | Queue crafting of 1 |
@@ -277,7 +278,6 @@ When an item slot is triggered (key or click):
 3. **Pick:** `player.pipette(item_name, quality, allow_ghost)` with `allow_ghost` = ghost setting (D4).
 4. **Fallback:** if `pipette` returns `false` (not in inventory, ghosts disabled), show `player.create_local_flying_text{ text = …, create_at_cursor = true }` ("Not in inventory").
 5. Store the item as `last_used`.
-6. If "Close after placing" is enabled, close the menu on the next `on_built_entity` from this player.
 
 > Verify the exact `pipette` signature (parameter names, accepted ID types, return value) against the current API docs before implementing.
 
@@ -292,14 +292,9 @@ Recipe names do not have to match item names, and Space Age adds recycling recip
 
 ---
 
-## 9. Visibility modes
+## 9. Visibility
 
-| Mode | Behavior |
-|---|---|
-| **Toggle** (default) | Toggle key opens and closes the menu |
-| **Always visible** | Menu stays open permanently |
-
-**Setting "Close after placing":** off by default (useful for belts), can be enabled.
+The bar is always visible (v0.8). There is no toggle key and no visibility setting.
 
 ---
 
@@ -331,19 +326,17 @@ storage.layout_version = 2                -- bump to reset dragged positions aft
 
 storage.players[player_index] = {
   gui            = { root = …, item_row = …, items = { … }, categories = { … }, reset = … },
-  open           = false,
   category       = 1,                     -- 1..10; the item row always shows a category
   location       = nil,                   -- nil = auto-placed; set by dragging
   height         = 92,                    -- last applied height, keeps the bottom edge in place
   tier_choice    = { belt = "fast-transport-belt", … },
   last_used      = "fast-inserter",
-  close_on_build = false,                 -- armed after a pick when "Close after placing" is on
 }
 ```
 
 Availability is computed on demand for the 10 visible slots from `force.recipes`; there is no per-force cache.
 
-Mode, ghost and offset are read from the per-player mod settings (`player.mod_settings`), not duplicated in `storage`.
+Ghost and offset are read from the per-player mod settings (`player.mod_settings`), not duplicated in `storage`.
 
 ---
 
@@ -353,14 +346,13 @@ Mode, ghost and offset are read from the per-player mod settings (`player.mod_se
 |---|---|
 | `on_init`, `on_player_created` | Init data, build GUI |
 | `on_configuration_changed` | Rebuild GUI for all players, validate stored items, reset positions after a layout change |
-| `on_runtime_mod_setting_changed` | Apply mode / offset; recalculate position |
+| `on_runtime_mod_setting_changed` | Apply ghost / offset; recalculate position |
 | `on_research_finished`, `on_research_reversed`, `on_technology_effects_reset` | Update categories and visible slots of the force's players |
 | `on_player_main_inventory_changed`, `on_player_cursor_stack_changed` | Update counts and "in cursor" highlight of the visible item bar |
 | `on_player_changed_surface` | Refresh "not buildable on surface" states (`surface_conditions` of the entity vs. `surface.get_property`) |
 | `on_player_display_resolution_changed`, `on_player_display_scale_changed` | Recalculate position (unless dragged) |
 | `on_gui_location_changed` | Store dragged position |
 | `on_gui_click` | Category / item / reset |
-| `on_built_entity` | "Close after placing" |
 | Custom input events | Hotkeys |
 
 **Rules:**
@@ -376,13 +368,11 @@ Mode, ghost and offset are read from the per-player mod settings (`player.mod_se
 
 | Setting | Type | Default |
 |---|---|---|
-| Visibility mode | per player | Toggle |
 | Ghost when not in inventory | per player | On |
-| Close after placing | per player | Off |
 | Bottom offset (px) | per player | 96 = directly above the quickbar (initial placement only; dragging overrides it) |
 | Reset position | ↺ button on the bar | – |
 
-All keys (toggle, `1–0`, `F1–F10`) are rebound in the vanilla controls menu.
+All keys (`1–0`, `F1–F10`) are rebound in the vanilla controls menu.
 
 ---
 
@@ -413,6 +403,13 @@ All keys (toggle, `1–0`, `F1–F10`) are rebound in the vanilla controls menu.
 - Root frame style: vanilla `slot_window_frame`.
 
 ## 16. Changelog
+
+### v0.7 → v0.8
+
+| Topic | v0.7 | v0.8 |
+|---|---|---|
+| Visibility | Toggle (`Alt+N`) or always visible | Always visible |
+| Settings | Mode, ghost, close after placing, offset | Ghost, offset |
 
 ### v0.6 → v0.7
 

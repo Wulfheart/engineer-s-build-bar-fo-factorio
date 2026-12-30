@@ -8,13 +8,11 @@ local bar = {}
 
 local function defaults()
   return {
-    open = false,
     category = 1, -- 1..10; the item row always shows a category
     location = nil, -- dragged position; nil = auto-placed
     height = nil, -- last applied root height, used to keep the bottom edge in place
     tier_choice = {}, -- group key -> item name
     last_used = nil,
-    close_on_build = false,
   }
 end
 
@@ -43,6 +41,8 @@ local function sanitize(pdata)
     if pdata[key] == nil then pdata[key] = value end
   end
   pdata.favorites = nil
+  pdata.open = nil
+  pdata.close_on_build = nil
   pdata.hovered = nil
   pdata.unfolded = nil
   pdata.focus = nil
@@ -147,15 +147,14 @@ end
 -- Rendering ---------------------------------------------------------------------------------------
 
 function bar.view(player, pdata)
-  local mode = setting(player, "ebb-mode")
   return {
-    visible = mode == "always" or pdata.open,
+    visible = true,
     bottom_offset = setting(player, "ebb-bottom-offset"),
   }
 end
 
 --- Updates layout and, when visible, the content. Category states are only recomputed on request
---- (research, opening, category switch), item slots on every call.
+--- (research, category switch), item slots on every call.
 function bar.refresh(player, with_categories)
   local pdata = storage.players[player.index]
   if not pdata or not gui.is_valid(pdata.gui) then return end
@@ -186,17 +185,9 @@ local function flying_text(player, text)
   player.create_local_flying_text({ text = text, create_at_cursor = true })
 end
 
-function bar.toggle(player)
-  local pdata = bar.get(player)
-  if setting(player, "ebb-mode") == "always" then return end
-  pdata.open = not pdata.open
-  bar.refresh(player, true)
-end
-
 function bar.select_category(player, index)
   local pdata = bar.get(player)
   pdata.category = index
-  pdata.open = true
   bar.refresh(player, true)
 end
 
@@ -236,7 +227,6 @@ local function pick(player, pdata, slot)
   if slot.group then pdata.tier_choice[slot.group] = item end
   if player.pipette(prototype, nil, setting(player, "ebb-ghosts")) then
     pdata.last_used = item
-    pdata.close_on_build = setting(player, "ebb-close-after-placing")
   else
     flying_text(player, { "ebb.not-in-inventory", prototype.localised_name })
   end
@@ -284,15 +274,6 @@ function bar.on_dragged(player, element)
   local pdata = storage.players[player.index]
   if not pdata or not gui.is_valid(pdata.gui) or element ~= pdata.gui.root then return end
   pdata.location = element.location
-end
-
-function bar.on_built(player)
-  local pdata = storage.players[player.index]
-  if not pdata or not pdata.close_on_build then return end
-  pdata.close_on_build = false
-  if setting(player, "ebb-mode") == "always" then return end
-  pdata.open = false
-  bar.refresh(player, false)
 end
 
 return bar

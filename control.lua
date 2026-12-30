@@ -50,10 +50,6 @@ script.on_event(defines.events.on_runtime_mod_setting_changed, function(event)
   bar.refresh(game.get_player(event.player_index), true)
 end)
 
-script.on_event(defines.events.on_built_entity, function(event)
-  bar.on_built(game.get_player(event.player_index))
-end)
-
 -- GUI ---------------------------------------------------------------------------------------------
 
 script.on_event(defines.events.on_gui_click, function(event)
@@ -80,10 +76,6 @@ script.on_event(defines.events.on_gui_location_changed, function(event)
 end)
 
 -- Hotkeys -----------------------------------------------------------------------------------------
-
-script.on_event("ebb-toggle", function(event)
-  bar.toggle(game.get_player(event.player_index))
-end)
 
 for i = 1, catalog.SLOTS do
   script.on_event("ebb-category-" .. i, function(event)

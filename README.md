@@ -6,14 +6,13 @@ Requires Factorio **2.1**. Space Age is optional.
 
 ## Controls
 
-The bar always shows both rows: buildings on top, categories below.
+The bar is always visible and shows both rows: buildings on top, categories below.
 
 | Key | Action |
 |---|---|
-| `1` … `0` | Select a category (opens the bar if it is closed) |
-| `F1` … `F10` | Put the building of that slot into the cursor (works with the bar closed, too) |
+| `1` … `0` | Select a category |
+| `F1` … `F10` | Put the building of that slot into the cursor |
 | Same F key again | Next tier (belts, furnaces, …) or, for single buildings, empty the cursor |
-| `Alt+N` | Open / close the bar |
 | Click / Shift+click / Shift+right-click | Pick / craft 1 / craft 5 |
 
 `1` … `0` **replace the vanilla quickbar keys**: the vanilla quickbar stays visible and works with the mouse, but its number keys select categories instead. To get them back, rebind the category keys (for example to `Alt+1` … `Alt+0`) under *Settings → Controls → Mods*; the plain digits then go back to the quickbar.
@@ -39,7 +38,7 @@ Each building keeps a fixed slot, so a key always means the same building. Build
 
 ## Settings
 
-Per player, under *Settings → Mod settings → Per player*: visibility mode (toggle / always visible), ghost when not in inventory, close after placing, distance from the bottom of the screen (96 px = directly above the quickbar). The ↺ button on the bar resets a dragged position.
+Per player, under *Settings → Mod settings → Per player*: ghost when not in inventory, distance from the bottom of the screen (96 px = directly above the quickbar). The ↺ button on the bar resets a dragged position.
 
 ## Installation from source
 

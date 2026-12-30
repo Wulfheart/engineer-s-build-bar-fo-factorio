@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+Date: 2026-12-30
+  Changes:
+    - The bar is always visible.
+  Removed:
+    - Open/close key (Alt+N), visibility mode setting and "Close after placing".
+---------------------------------------------------------------------------------------------------
 Version: 0.5.0
 Date: 2026-12-30
   Changes:

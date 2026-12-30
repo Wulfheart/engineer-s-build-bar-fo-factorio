@@ -1,10 +1,7 @@
 -- Key bindings ---------------------------------------------------------------
--- Vanilla already uses ALT + B/D/U/F/L/E/C/R/G/A/Y/T (see base/prototypes/custom-inputs.lua),
--- so the defaults below avoid those letters. All keys can be rebound in the controls menu.
+-- All keys can be rebound in the controls menu.
 
-local inputs = {
-  { name = "ebb-toggle", key_sequence = "ALT + N", order = "a" },
-}
+local inputs = {}
 
 -- 1..0 select a category and replace the vanilla quickbar keys: "game-only" blocks the vanilla
 -- control on the same key. Consumption follows the binding, so rebinding these inputs (e.g. to
