@@ -4,20 +4,19 @@
 
 local inputs = {
   { name = "ebb-toggle", key_sequence = "ALT + N", order = "a" },
-  { name = "ebb-back", key_sequence = "ALT + BACKSPACE", order = "b" },
 }
 
--- Alt+1..0 act on the focused row (category, then building). Vanilla has no Alt+digit bindings.
+-- Alt+1..0 select a category. Plain 1..0 belong to the vanilla quickbar, and vanilla has no Alt+digit bindings.
 local digit_keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 for i, key in ipairs(digit_keys) do
   inputs[#inputs + 1] = {
-    name = "ebb-number-" .. i,
+    name = "ebb-category-" .. i,
     key_sequence = "ALT + " .. key,
     order = string.format("d-%02d", i),
   }
 end
 
--- F1..F10 always pick a building. Vanilla binds some F keys to debug functions (e.g. F4, F5),
+-- F1..F10 pick a building of the active category. Vanilla binds some F keys to debug functions (e.g. F4, F5),
 -- so these inputs consume the key for the game; the debug functions can be rebound if needed.
 for i = 1, 10 do
   inputs[#inputs + 1] = {

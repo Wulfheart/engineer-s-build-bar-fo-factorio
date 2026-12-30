@@ -2,12 +2,12 @@
 
 A DSP-style build menu for Factorio.
 
-**Status:** v0.5 (implemented in mod version 0.3.0)
+**Status:** v0.6 (implemented in mod version 0.4.0)
 **Target:** Factorio 2.1, optional Space Age support
 
 > **Changes in v0.4:** the bar sits directly above the vanilla quickbar and has exactly its width; the item row is on top, the category row below; favorites and the info line are removed; key hints use a larger outlined font. Details: [Changelog](#16-changelog).
 >
-> **Changes in v0.5:** `Alt+1–0` act on the focused row (category, then building), `F1–F10` pick buildings directly, `Shift+Alt+1–0` is gone. See [section 7](#7-controls) and [section 17](#17-keyboard-navigation-and-tier-switching).
+> **Changes in v0.6:** `Alt+1–0` always select a category, `F1–F10` always pick a building; both rows are always visible. Focus navigation, back key and compact mode are removed. See [section 7](#7-controls).
 
 ---
 
@@ -18,7 +18,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 ### Design principles
 
 - **Two keystrokes to any building:** first the category, then the item. This holds in every menu state.
-- **Visible state:** `Alt+1–0` act on the focused row, and the focused row is always highlighted (yellow key hints).
+- **No hidden modes:** `Alt+1–0` are always categories, `F1–F10` are always buildings.
 - **Buildable, not inventory:** the menu shows what can be built, not what happens to be in the inventory.
 - **Stable layout:** nothing jumps or resizes when switching categories.
 - **Vanilla look & feel:** same slot sizes and styles as the vanilla quickbar.
@@ -33,14 +33,14 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | D2 | Hotkeys | Modifier keys only; vanilla quickbar keys stay untouched |
 | D3 | Vanilla quickbar | Stays visible **below** the build menu |
 | D4 | Item not in inventory | Put a **ghost** into the cursor by default (can be disabled in settings) |
-| D5 | Key groups | `Alt+1–0` act on the focused row (category → building, focus moves); `F1–F10` always pick a building (v0.5, replaces `Alt+Shift+1–0`) |
+| D5 | Key groups | `Alt+1–0` always select a category, `F1–F10` always pick a building of the active category (v0.6) |
 | D6 | Pages | **One** category page; Space Age buildings are sorted into it |
 | D7 | Mouse wheel | Not used in v1 |
-| D8 | Closing / back | Own back key; the menu is **not** registered as `player.opened` |
+| D8 | Closing | Only the toggle key closes the bar; the menu is **not** registered as `player.opened` (back key removed in v0.6) |
 | D9 | Favorites | Removed in v0.4 |
 | D11 | Slot positions | Fixed per game: a locked building leaves an empty slot instead of shifting the others |
 | D12 | Game version | Factorio 2.1 (current release since June 2026; its API differs from 2.0) |
-| D13 | Default keys | Toggle `Alt+N`, back `Alt+Backspace`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
+| D13 | Default keys | Toggle `Alt+N`, categories `Alt+1–0`, buildings `F1–F10`; vanilla already uses `Alt+B/D/U/F/L/E/C/R/G/A/Y/T` |
 | D14 | Placement | Directly above the vanilla quickbar, same width (468 px), centered; item row on top, category row below |
 | D15 | Info line | Removed; the vanilla item tooltip and the slot states carry the information |
 | D10 | Cursor | `LuaPlayer::pipette()` instead of manual stack transfer |
@@ -49,7 +49,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 
 **Rationale for D4:** Ghosts fit Factorio's construction-robot gameplay: the player can plan now and robots build later.
 
-**Rationale for D5:** Two different modifier combinations for two rows were hard to remember. With a moving focus, "Alt held down, tap category, tap building" is the whole rule; the yellow key hints show where the next number goes. The focus does **not** return automatically after a timeout, because an unexpected jump would turn the next key press into a category change. The F keys give players who prefer fixed keys a direct path.
+**Rationale for D5:** One key group per row, without any state, is the simplest rule. Plain `1–0` stay with the vanilla quickbar (D2). `F1–F10` sit directly above the digits on the keyboard, mirroring the two rows of the bar. `Alt+F1–F10` was rejected because `Alt+F4` closes the game window on Windows and many Linux desktops. A moving focus (v0.5) was tried and dropped.
 
 **Rationale for D6:** A second page has no keyboard path. Space Age buildings would need a mouse click or a third key press.
 
@@ -81,7 +81,7 @@ A build menu inspired by *Dyson Sphere Program* that lets the player reach **any
 | ID | Component | Purpose |
 |---|---|---|
 | A | Category row (bottom) | Select a category (`Alt+1–0`) |
-| B | Item row (top) | Select a building in the active category (`Alt+1–0` with focus, or `F1–F10`) |
+| B | Item row (top) | Select a building in the active category (`F1–F10`) |
 | D | Root frame | Positioning, background, drag handle (⠿) |
 | E | Reset button ↺ | Resets a dragged position; the tooltip points to the per-player mod settings (scripts cannot open the settings dialog) |
 
@@ -98,9 +98,9 @@ Reading order bottom-up follows the key order: first the category (close to the 
 | Parent | `player.gui.screen` |
 | Type | `frame`, direction `vertical` |
 | Style | `ebb_root_frame`, based on vanilla `slot_window_frame` (the quickbar frame); slot rows use `slot_button_deep_frame` |
-| Size | 468 px wide (= vanilla quickbar), 92 px high with both rows, 48 px in compact mode with the item row folded |
+| Size | 468 px wide (= vanilla quickbar), 92 px high (two rows, always visible) |
 | Position | centered, bottom edge directly on top of the vanilla quickbar (`bottom_offset` = 96) |
-| Recalculated on | resolution change, UI scale change, **any height change** (compact mode) |
+| Recalculated on | resolution change, UI scale change |
 | Movable | drag handle (`empty-widget` with `drag_target`); position stored per player |
 
 **Positioning strategy:**
@@ -158,7 +158,7 @@ Always **10 slots**. Unused slots are rendered as empty placeholders to keep the
 
 ```
 ┌──────┐
-│1     │  ← key label (same font as the category row)
+│F1    │  ← key label (same font as the category row)
 │  ▣   │  ← item icon
 │   128│  ← count (number property)
 └──────┘
@@ -246,29 +246,19 @@ One page. Items marked * only appear with Space Age.
 
 ## 7. Controls
 
-`Alt+1–0` act on the row with the **focus**. Focused key hints are yellow, the others grey.
-
-| Situation | `Alt+n` does |
-|---|---|
-| Bar closed, or focus on the categories | Select category n, open the bar, focus → buildings |
-| Focus on the buildings | Building n into the cursor; focus stays on the buildings |
-| Focus on the buildings, building n already in the cursor | Next tier (tier groups) or empty the cursor (single buildings) |
-
 | Input | Action |
 |---|---|
-| Toggle key (`Alt+N` by default) | Open / close the bar; opening puts the focus on the categories |
-| `F1–F10` | Building n of the active category, regardless of the focus; also with the bar closed. The focus goes back to the categories, so `Alt+n` selects categories in an "Alt for categories, F for buildings" workflow |
-| Same `F<n>` again | Next tier / empty the cursor, as above |
-| Back key (`Alt+Backspace` by default) | Focus on the buildings → focus to the categories; focus on the categories → close the bar (not in "always visible" mode) |
-| Left click on category | Select category, focus → buildings |
+| `Alt+1–0` | Select category n; opens the bar if it is closed |
+| `F1–F10` | Building n of the active category into the cursor; also with the bar closed |
+| Same `F<n>` again, building in the cursor | Next tier (tier groups) or empty the cursor (single buildings) |
+| Toggle key (`Alt+N` by default) | Open / close the bar |
+| Left click on category | Select category |
 | Left click on item | Item or ghost into cursor; again: next tier (see section 8) |
 | `Shift+Click` on item | Queue crafting of 1 |
 | `Shift+Right-click` on item | Queue crafting of 5 |
 
-- There is **no timeout**: the focus only changes through the keys and clicks above.
-- In compact mode the building row is shown while it has the focus.
+- Category slots are labelled `1`–`0`, building slots `F1`–`F10`.
 - `F1–F10` use `consuming = "game-only"`, so vanilla debug functions on F keys (e.g. `F4`, `F5`) do not fire at the same time. `Alt+1–0` use `consuming = "none"`; vanilla has no `Alt+digit` bindings.
-- `Alt+F1–F10` were considered and rejected: `Alt+F4` closes the game window on Windows and many Linux desktops.
 - All keys are `custom-input` prototypes and can be rebound in the vanilla controls menu.
 - The mouse wheel is not used (D7).
 
@@ -306,7 +296,6 @@ Recipe names do not have to match item names, and Space Age adds recycling recip
 |---|---|
 | **Toggle** (default) | Toggle key opens and closes the menu |
 | **Always visible** | Menu stays open permanently |
-| **Compact** | Only the category row is visible; the building row unfolds while it has the focus. The position is recalculated on every unfold and fold, so the bottom edge stays in place. |
 
 **Setting "Close after placing":** off by default (useful for belts), can be enabled.
 
@@ -342,7 +331,6 @@ storage.players[player_index] = {
   gui            = { root = …, item_row = …, items = { … }, categories = { … }, reset = … },
   open           = false,
   category       = 1,                     -- 1..10; the item row always shows a category
-  focus          = "categories",          -- row Alt+1..0 acts on: "categories" | "items"
   location       = nil,                   -- nil = auto-placed; set by dragging
   height         = 92,                    -- last applied height, keeps the bottom edge in place
   tier_choice    = { belt = "fast-transport-belt", … },
@@ -392,7 +380,7 @@ Mode, ghost and offset are read from the per-player mod settings (`player.mod_se
 | Bottom offset (px) | per player | 96 = directly above the quickbar (initial placement only; dragging overrides it) |
 | Reset position | ↺ button on the bar | – |
 
-All keys (toggle, back, `Alt+1–0`, `F1–F10`) are rebound in the vanilla controls menu.
+All keys (toggle, `Alt+1–0`, `F1–F10`) are rebound in the vanilla controls menu.
 
 ---
 
@@ -423,6 +411,17 @@ All keys (toggle, back, `Alt+1–0`, `F1–F10`) are rebound in the vanilla cont
 - Root frame style: vanilla `slot_window_frame`.
 
 ## 16. Changelog
+
+### v0.5 → v0.6
+
+| Topic | v0.5 | v0.6 |
+|---|---|---|
+| `Alt+1–0` | Focused row (category, then building) | Always a category |
+| `F1–F10` | Building, focus back to categories | Always a building |
+| Focus, yellow/grey hints | Yes | Removed |
+| Back key | `Alt+Backspace` | Removed |
+| Compact mode | Yes | Removed; both rows always visible |
+| Building slot labels | `1`–`0` | `F1`–`F10` |
 
 ### v0.4 → v0.5
 
@@ -466,9 +465,6 @@ All keys (toggle, back, `Alt+1–0`, `F1–F10`) are rebound in the vanilla cont
 
 ---
 
-## 17. Keyboard navigation and tier switching
+## 17. Tier switching
 
-Decided in v0.5:
-
-- **Keyboard navigation:** moving focus as described in section 7, **without** an automatic return. Building keys additionally on `F1–F10`.
-- **Tier switching:** same key again or click again (section 5). Not pursued for now: mouse wheel over a tier slot (needs an in-game test whether the custom input fires over a mod GUI and whether the map zooms at the same time), right-click for the previous tier, and a `2/4` tier indicator.
+Same F key again or click again (section 5). Not pursued for now: mouse wheel over a tier slot (needs an in-game test whether the custom input fires over a mod GUI and whether the map zooms at the same time), right-click for the previous tier, and a `2/4` tier indicator.

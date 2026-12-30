@@ -6,20 +6,14 @@ Requires Factorio **2.1**. Space Age is optional.
 
 ## Controls
 
-`Alt+1` … `Alt+0` act on the row that has the **focus** (its numbers are yellow):
-
-1. `Alt+1` selects the category *Transport*; the focus moves up to the buildings.
-2. `Alt+3` puts the splitter into the cursor; the focus stays on the buildings.
-3. `Alt+3` again switches to the next tier (yellow → red → blue …). For single buildings it empties the cursor.
-4. `Alt+Backspace` moves the focus back to the categories.
+The bar always shows both rows: buildings on top, categories below.
 
 | Key | Action |
 |---|---|
-| `Alt+N` | Open / close the bar (opens with the focus on the categories) |
-| `Alt+1` … `Alt+0` | Category or building, depending on the focus |
-| `F1` … `F10` | Building of the active category, directly (works with the bar closed, too); the focus goes back to the categories |
-| Same key again | Next tier (belts, furnaces, …) or, for single buildings, empty the cursor |
-| `Alt+Backspace` | Back: focus to the categories, pressed again: close the bar |
+| `Alt+1` … `Alt+0` | Select a category (opens the bar if it is closed) |
+| `F1` … `F10` | Put the building of that slot into the cursor (works with the bar closed, too) |
+| Same F key again | Next tier (belts, furnaces, …) or, for single buildings, empty the cursor |
+| `Alt+N` | Open / close the bar |
 | Click / Shift+click / Shift+right-click | Pick / craft 1 / craft 5 |
 
 All keys can be rebound under *Settings → Controls → Mods*. `F1` … `F10` take the key away from the game; vanilla uses some F keys for debug functions (e.g. `F4`, `F5`), which can be rebound there as well.
@@ -43,7 +37,7 @@ Each building keeps a fixed slot, so a key always means the same building. Build
 
 ## Settings
 
-Per player, under *Settings → Mod settings → Per player*: visibility mode (toggle / always visible / compact), ghost when not in inventory, close after placing, distance from the bottom of the screen (96 px = directly above the quickbar). The ↺ button on the bar resets a dragged position.
+Per player, under *Settings → Mod settings → Per player*: visibility mode (toggle / always visible), ghost when not in inventory, close after placing, distance from the bottom of the screen (96 px = directly above the quickbar). The ↺ button on the bar resets a dragged position.
 
 ## Installation from source
 

@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 2026-12-30
+  Changes:
+    - Alt+1 … Alt+0 always select a category; both rows are always visible.
+    - F1 … F10 pick a building of the active category; the item slots are labelled F1 … F10.
+  Removed:
+    - Focus navigation (Alt+digit for buildings) and the yellow/grey key hints.
+    - Back key (Alt+Backspace); Alt+N opens and closes the bar.
+    - Compact mode.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.0
 Date: 2026-12-30
   Changes:

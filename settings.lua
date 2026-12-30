@@ -4,7 +4,7 @@ data:extend({
     name = "ebb-mode",
     setting_type = "runtime-per-user",
     default_value = "toggle",
-    allowed_values = { "toggle", "always", "compact" },
+    allowed_values = { "toggle", "always" },
     order = "a",
   },
   {

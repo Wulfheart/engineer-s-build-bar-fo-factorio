@@ -10,7 +10,6 @@ local function defaults()
   return {
     open = false,
     category = 1, -- 1..10; the item row always shows a category
-    focus = "categories", -- row that Alt+1..0 acts on: "categories" or "items"
     location = nil, -- dragged position; nil = auto-placed
     height = nil, -- last applied root height, used to keep the bottom edge in place
     tier_choice = {}, -- group key -> item name
@@ -46,7 +45,7 @@ local function sanitize(pdata)
   pdata.favorites = nil
   pdata.hovered = nil
   pdata.unfolded = nil
-  if pdata.focus ~= "items" then pdata.focus = "categories" end
+  pdata.focus = nil
   for group, item in pairs(pdata.tier_choice) do
     if not prototypes.item[item] or catalog.group_of[item] ~= group then pdata.tier_choice[group] = nil end
   end
@@ -151,8 +150,6 @@ function bar.view(player, pdata)
   local mode = setting(player, "ebb-mode")
   return {
     visible = mode == "always" or pdata.open,
-    show_items = mode ~= "compact" or pdata.focus == "items",
-    focus = pdata.focus,
     bottom_offset = setting(player, "ebb-bottom-offset"),
   }
 end
@@ -166,9 +163,7 @@ function bar.refresh(player, with_categories)
   gui.layout(player, pdata, view)
   if not view.visible then return end
 
-  gui.render_focus(pdata, view.focus)
   if with_categories then gui.render_categories(pdata, category_states(player)) end
-  if not view.show_items then return end
 
   local cursor_item = availability.cursor_item(player)
   local slots = bar.slots(player, pdata)
@@ -195,50 +190,14 @@ function bar.toggle(player)
   local pdata = bar.get(player)
   if setting(player, "ebb-mode") == "always" then return end
   pdata.open = not pdata.open
-  pdata.focus = "categories"
   bar.refresh(player, true)
-end
-
---- Back: focus from the item row to the category row; from there, close the bar.
-function bar.back(player)
-  local pdata = bar.get(player)
-  if pdata.focus == "items" then
-    pdata.focus = "categories"
-  elseif setting(player, "ebb-mode") ~= "always" then
-    pdata.open = false
-  end
-  bar.refresh(player, false)
 end
 
 function bar.select_category(player, index)
   local pdata = bar.get(player)
   pdata.category = index
   pdata.open = true
-  pdata.focus = "items"
   bar.refresh(player, true)
-end
-
-local function is_visible(player, pdata)
-  return pdata.open or setting(player, "ebb-mode") == "always"
-end
-
---- Alt+1..0: acts on the focused row. With the bar closed it always starts with the category.
---- After a building was picked the focus stays on the item row, so the same key again cycles the tier.
-function bar.press_number(player, index)
-  local pdata = bar.get(player)
-  if pdata.focus == "items" and is_visible(player, pdata) then
-    bar.select_item(player, index)
-  else
-    bar.select_category(player, index)
-  end
-end
-
---- F1..F10: always a building of the active category. Hands the focus back to the category row,
---- so Alt+1..0 selects categories when buildings are picked with the F keys.
-function bar.press_function_key(player, index)
-  local pdata = bar.get(player)
-  pdata.focus = "categories"
-  bar.select_item(player, index)
 end
 
 --- Next unlocked tier after the one in the cursor. Without ghosts, tiers not in the inventory are skipped.
@@ -333,7 +292,6 @@ function bar.on_built(player)
   pdata.close_on_build = false
   if setting(player, "ebb-mode") == "always" then return end
   pdata.open = false
-  pdata.focus = "categories"
   bar.refresh(player, false)
 end
 
