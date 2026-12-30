@@ -6,20 +6,13 @@ local gui = require("scripts.gui")
 
 local bar = {}
 
-local MAX_FAVORITES = catalog.SLOTS
-
 local function defaults()
   return {
-    open = false,
-    category = 1, -- 1..10 or catalog.FAVORITES; the item bar always shows a category
-    unfolded = false, -- compact mode: item bar visible
+    category = 1, -- 1..10; the item row always shows a category
     location = nil, -- dragged position; nil = auto-placed
     height = nil, -- last applied root height, used to keep the bottom edge in place
-    favorites = {},
     tier_choice = {}, -- group key -> item name
     last_used = nil,
-    close_on_build = false,
-    hovered = nil, -- item slot index under the mouse
   }
 end
 
@@ -29,8 +22,17 @@ end
 
 -- State -------------------------------------------------------------------------------------------
 
+-- Bump when the default layout changes, so dragged positions from an older layout are reset.
+local LAYOUT_VERSION = 2
+
 function bar.init_storage()
   storage.players = storage.players or {}
+end
+
+function bar.migrate_layout()
+  if storage.layout_version == LAYOUT_VERSION then return end
+  for _, pdata in pairs(storage.players) do pdata.location = nil end
+  storage.layout_version = LAYOUT_VERSION
 end
 
 --- Fills in fields added in later versions and drops items that no longer exist.
@@ -38,15 +40,16 @@ local function sanitize(pdata)
   for key, value in pairs(defaults()) do
     if pdata[key] == nil then pdata[key] = value end
   end
-  local favorites = {}
-  for _, item in ipairs(pdata.favorites) do
-    if prototypes.item[item] and #favorites < MAX_FAVORITES then favorites[#favorites + 1] = item end
-  end
-  pdata.favorites = favorites
+  pdata.favorites = nil
+  pdata.open = nil
+  pdata.close_on_build = nil
+  pdata.hovered = nil
+  pdata.unfolded = nil
+  pdata.focus = nil
   for group, item in pairs(pdata.tier_choice) do
     if not prototypes.item[item] or catalog.group_of[item] ~= group then pdata.tier_choice[group] = nil end
   end
-  if pdata.category ~= catalog.FAVORITES and not catalog.categories[pdata.category] then pdata.category = 1 end
+  if not catalog.categories[pdata.category] then pdata.category = 1 end
 end
 
 --- Returns the player's data, creating it and (re)building the GUI when needed.
@@ -100,14 +103,6 @@ end
 --- maps to the same building; locked buildings leave an empty slot instead of shifting the rest.
 function bar.slots(player, pdata)
   local slots = {}
-  if pdata.category == catalog.FAVORITES then
-    for i, item in ipairs(pdata.favorites) do
-      if prototypes.item[item] then
-        slots[i] = { item = item, unlocked = availability.is_unlocked(player, item) }
-      end
-    end
-    return slots
-  end
   local category = catalog.get().categories[pdata.category]
   for i, entry in ipairs(category.entries) do
     if entry.group then
@@ -138,7 +133,7 @@ local function category_states(player)
   return states
 end
 
-local function slot_view(player, slot, index, cursor_item)
+local function slot_view(player, slot, cursor_item)
   if not slot then return nil end
   local view = { item = slot.item, unlocked = slot.unlocked }
   if not slot.unlocked then return view end
@@ -146,48 +141,20 @@ local function slot_view(player, slot, index, cursor_item)
   view.in_cursor = cursor_item == slot.item
   view.buildable = availability.buildable_here(player, slot.item)
   view.craftable = view.count == 0 and availability.craft_recipe(player, slot.item) ~= nil
-  view.group = slot.group
-  view.hint = { "ebb.item-tooltip", { "ebb-key.item-" .. index } }
   return view
-end
-
-local function info_caption(player, view)
-  if not view or not view.unlocked then return "" end
-  local status
-  if not view.buildable then
-    status = { "ebb.info-not-buildable" }
-  elseif view.count > 0 then
-    status = ""
-  elseif view.craftable then
-    status = { "ebb.info-craftable" }
-  elseif setting(player, "ebb-ghosts") then
-    status = { "ebb.info-ghost" }
-  else
-    status = { "ebb.info-missing" }
-  end
-  return {
-    "ebb.info",
-    prototypes.item[view.item].localised_name,
-    view.count,
-    status,
-    view.group and { "ebb.info-tier" } or "",
-  }
 end
 
 -- Rendering ---------------------------------------------------------------------------------------
 
 function bar.view(player, pdata)
-  local mode = setting(player, "ebb-mode")
   return {
-    visible = mode == "always" or pdata.open,
-    show_info = setting(player, "ebb-show-info"),
-    show_items = mode ~= "compact" or pdata.unfolded,
+    visible = true,
     bottom_offset = setting(player, "ebb-bottom-offset"),
   }
 end
 
 --- Updates layout and, when visible, the content. Category states are only recomputed on request
---- (research, opening, category switch), item slots on every call.
+--- (research, category switch), item slots on every call.
 function bar.refresh(player, with_categories)
   local pdata = storage.players[player.index]
   if not pdata or not gui.is_valid(pdata.gui) then return end
@@ -196,23 +163,14 @@ function bar.refresh(player, with_categories)
   if not view.visible then return end
 
   if with_categories then gui.render_categories(pdata, category_states(player)) end
-  if not view.show_items then
-    gui.render_info(pdata, "")
-    return
-  end
 
   local cursor_item = availability.cursor_item(player)
   local slots = bar.slots(player, pdata)
   local views = {}
-  local info_view
   for i = 1, catalog.SLOTS do
-    views[i] = slot_view(player, slots[i], i, cursor_item)
-    if views[i] and (pdata.hovered == i or (not pdata.hovered and views[i].in_cursor)) then
-      info_view = views[i]
-    end
+    views[i] = slot_view(player, slots[i], cursor_item)
   end
   gui.render_items(pdata, views)
-  gui.render_info(pdata, view.show_info and info_caption(player, info_view) or "")
 end
 
 function bar.refresh_force(force)
@@ -227,33 +185,9 @@ local function flying_text(player, text)
   player.create_local_flying_text({ text = text, create_at_cursor = true })
 end
 
-function bar.toggle(player)
-  local pdata = bar.get(player)
-  if setting(player, "ebb-mode") == "always" then return end
-  pdata.open = not pdata.open
-  pdata.unfolded = false
-  pdata.hovered = nil
-  bar.refresh(player, true)
-end
-
-function bar.back(player)
-  local pdata = bar.get(player)
-  local mode = setting(player, "ebb-mode")
-  if mode == "compact" and pdata.unfolded then
-    pdata.unfolded = false
-  elseif mode ~= "always" then
-    pdata.open = false
-  end
-  pdata.hovered = nil
-  bar.refresh(player, false)
-end
-
 function bar.select_category(player, index)
   local pdata = bar.get(player)
   pdata.category = index
-  pdata.open = true
-  pdata.unfolded = true
-  pdata.hovered = nil
   bar.refresh(player, true)
 end
 
@@ -293,7 +227,6 @@ local function pick(player, pdata, slot)
   if slot.group then pdata.tier_choice[slot.group] = item end
   if player.pipette(prototype, nil, setting(player, "ebb-ghosts")) then
     pdata.last_used = item
-    pdata.close_on_build = setting(player, "ebb-close-after-placing")
   else
     flying_text(player, { "ebb.not-in-inventory", prototype.localised_name })
   end
@@ -308,36 +241,22 @@ local function craft(player, item, count)
   player.begin_crafting({ recipe = recipe, count = count })
 end
 
-local function toggle_favorite(player, pdata, item)
-  for i, favorite in ipairs(pdata.favorites) do
-    if favorite == item then
-      table.remove(pdata.favorites, i)
-      return
-    end
-  end
-  if #pdata.favorites >= MAX_FAVORITES then
-    flying_text(player, { "ebb.favorites-full" })
-    return
-  end
-  pdata.favorites[#pdata.favorites + 1] = item
-end
-
---- options: { craft = count?, favorite = bool?, remove_favorite = bool? }
+--- options: { craft = count? }
 function bar.select_item(player, index, options)
   local pdata = bar.get(player)
   options = options or {}
   local slot = bar.slots(player, pdata)[index]
-  if not slot then return end
+  if not slot then
+    bar.refresh(player, false)
+    return
+  end
   if not slot.unlocked then
     flying_text(player, { "ebb.locked", prototypes.item[slot.item].localised_name })
+    bar.refresh(player, false)
     return
   end
 
-  if options.favorite then
-    toggle_favorite(player, pdata, slot.item)
-  elseif options.remove_favorite then
-    if pdata.category == catalog.FAVORITES then toggle_favorite(player, pdata, slot.item) end
-  elseif options.craft then
+  if options.craft then
     craft(player, slot.item, options.craft)
   else
     pick(player, pdata, slot)
@@ -355,22 +274,6 @@ function bar.on_dragged(player, element)
   local pdata = storage.players[player.index]
   if not pdata or not gui.is_valid(pdata.gui) or element ~= pdata.gui.root then return end
   pdata.location = element.location
-end
-
-function bar.set_hovered(player, index)
-  local pdata = storage.players[player.index]
-  if not pdata then return end
-  pdata.hovered = index
-  bar.refresh(player, false)
-end
-
-function bar.on_built(player)
-  local pdata = storage.players[player.index]
-  if not pdata or not pdata.close_on_build then return end
-  pdata.close_on_build = false
-  if setting(player, "ebb-mode") == "always" then return end
-  pdata.open = false
-  bar.refresh(player, false)
 end
 
 return bar

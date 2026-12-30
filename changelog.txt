@@ -1,4 +1,52 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.1
+Date: 2026-12-30
+  Bugfixes:
+    - Key hints in the slots stay white when the slot is hovered, clicked or disabled.
+---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+Date: 2026-12-30
+  Changes:
+    - The bar is always visible.
+  Removed:
+    - Open/close key (Alt+N), visibility mode setting and "Close after placing".
+---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 2026-12-30
+  Changes:
+    - Categories are now selected with 1 … 0 instead of Alt+1 … Alt+0. These keys replace the vanilla quickbar keys; the quickbar itself stays visible and usable with the mouse.
+    - To get the vanilla quickbar keys back, rebind the category keys (e.g. to Alt+1 … Alt+0) under Settings → Controls → Mods.
+---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 2026-12-30
+  Changes:
+    - Alt+1 … Alt+0 always select a category; both rows are always visible.
+    - F1 … F10 pick a building of the active category; the item slots are labelled F1 … F10.
+  Removed:
+    - Focus navigation (Alt+digit for buildings) and the yellow/grey key hints.
+    - Back key (Alt+Backspace); Alt+N opens and closes the bar.
+    - Compact mode.
+---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-12-30
+  Changes:
+    - Alt+1 … Alt+0 now act on the focused row: first the category, then the building. The focus stays on the buildings, so the same key again cycles the tier.
+    - The focused row shows its key hints in yellow, the other row in grey.
+    - Alt+Backspace moves the focus back to the categories; pressed again, it closes the bar.
+    - F1 … F10 pick a building of the active category directly and hand the focus back to the categories.
+    - Shift+Alt+1 … Shift+Alt+0 are no longer used. Key bindings from 0.2.0 for the category and item keys need to be set again if they were changed.
+---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-12-30
+  Changes:
+    - The bar now sits directly above the vanilla quickbar and has exactly its width (468 px); positions dragged in 0.1.0 are reset once.
+    - Item row on top, category row below.
+    - Larger, outlined key hints in the slots.
+    - Default distance from the bottom of the screen is now 96 px.
+  Removed:
+    - Favorites (Alt+V, Ctrl+click).
+    - Info line and its setting.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-12-19
   Features:
