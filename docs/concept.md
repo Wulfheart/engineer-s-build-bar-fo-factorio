@@ -135,7 +135,7 @@ The item row has the **drag handle ⠿** in the same column.
 
 ```
 ┌──────┐
-│1     │  ← key label: 14 px bold, white, black outline (font `ebb-key-font`)
+│1     │  ← key label: 14 px bold, white in every state (also hovered/disabled), black outline
 │  ▣   │  ← icon (representative building of the category)
 └──────┘     active category = toggled = true (vanilla highlight)
 ```

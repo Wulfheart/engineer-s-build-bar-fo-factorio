@@ -59,7 +59,14 @@ styles.ebb_key_label = {
   type = "label_style",
   parent = "label",
   font = "ebb-key-font",
+  -- White in every state: the vanilla label turns black while its slot is hovered
+  -- (parent_hovered_font_color) and half transparent in disabled slots.
   font_color = { 1, 1, 1 },
+  hovered_font_color = { 1, 1, 1 },
+  parent_hovered_font_color = { 1, 1, 1 },
+  clicked_font_color = { 1, 1, 1 },
+  disabled_font_color = { 1, 1, 1 },
+  game_controller_hovered_font_color = { 1, 1, 1 },
   left_padding = 3,
   top_padding = -1,
 }
